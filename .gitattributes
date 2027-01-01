@@ -1,0 +1,2 @@
+# Keep artifact bytes identical across operating systems.
+reports/** text eol=lf

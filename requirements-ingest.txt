@@ -1,0 +1,6 @@
+# Local / CI only. The web pins are included so the API can be tested.
+-r requirements-web.txt
+duckdb==2.0.1
+PyYAML==6.0.5
+pytest==9.2.0
+httpx2==2.18.4

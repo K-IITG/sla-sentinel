@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+*.duckdb
+*.duckdb.wal
+.env
+# reports/ is intentionally committed: the web service serves it.

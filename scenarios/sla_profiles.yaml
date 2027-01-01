@@ -1,0 +1,36 @@
+# Illustrative acceptance thresholds. Replace with the contracted values per circuit.
+policy_version: "2027.1"
+window_seconds: 30
+# A threshold must be exceeded in this many ADJACENT windows to count as a breach.
+consecutive_windows: 3
+starvation_consecutive_windows: 2
+# Starvation = EF/AF41 queue at/above its depth limit while BE holds this byte share.
+starvation_min_be_byte_share: 0.75
+min_samples_per_window: 1000
+# Above this share of rejected rows the evidence is unusable and the handover fails.
+max_quarantine_ratio: 0.02
+
+classes:
+  EF:
+    max_hop_p999_excess_ms: 3.0   # p99.9 delay minus propagation, per hop
+    max_e2e_p999_ms: 55.0
+    max_ipdv_p99_ms: 1.0
+    max_loss_ratio: 0.001
+    max_tail_loss_ratio: 0.0005
+    max_reorder_rate: 0.005
+    starvation_queue_depth: 300
+  AF41:
+    max_hop_p999_excess_ms: 8.0
+    max_e2e_p999_ms: 65.0
+    max_ipdv_p99_ms: 4.0
+    max_loss_ratio: 0.005
+    max_tail_loss_ratio: 0.002
+    max_reorder_rate: 0.01
+    starvation_queue_depth: 400
+  BE:
+    max_hop_p999_excess_ms: 40.0
+    max_e2e_p999_ms: 120.0
+    max_ipdv_p99_ms: 20.0
+    max_loss_ratio: 0.03
+    max_tail_loss_ratio: 0.02
+    max_reorder_rate: 0.02

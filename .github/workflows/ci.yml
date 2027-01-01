@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - run: pip install -r requirements-ingest.txt
+      - run: pytest
+      - name: Regenerate all reports
+        run: PYTHONPATH=src python -m packet_sla_audit.cli run-all
+      - name: Verify the four verdicts
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          expected = {
+              "clean_handover": "PASS",
+              "ef_starvation": "FAIL",
+              "clock_skew_flap": "CONDITIONAL_PASS",
+              "borderline_hysteresis": "PASS",
+          }
+          for scenario, verdict in expected.items():
+              path = pathlib.Path("reports", scenario, "acceptance_report.json")
+              actual = json.loads(path.read_text())["verdict"]
+              assert actual == verdict, f"{scenario}: {actual} != {verdict}"
+          PY
+      - name: Committed reports must match a fresh run
+        run: |
+          git diff --exit-code -- reports/
+          test -z "$(git status --porcelain -- reports/)"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pip install -r requirements-web.txt
+      - run: python scripts/check_web_runtime.py
+      - name: Boot and smoke test
+        env:
+          PORT: "10000"
+        run: |
+          uvicorn packet_sla_audit.api:app --app-dir src --host 0.0.0.0 --port "$PORT" &
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-connrefused \
+            "http://127.0.0.1:$PORT/health"
+          curl --fail --silent "http://127.0.0.1:$PORT/" > /dev/null
+          curl --fail --silent "http://127.0.0.1:$PORT/reports/ef_starvation" > /dev/null
